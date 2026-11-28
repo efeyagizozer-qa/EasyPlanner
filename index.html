@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>Weekly Plan – 7 Günlük Takvim & AI</title>
+  <title>Weekly Plan – Nov 27 – Dec 4, 2026</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -44,7 +44,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base font-bold tracking-tight text-white">Weekly Plan</h1>
-            <span id="week-title-badge" class="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">28 Kas – 4 Ara</span>
+            <span id="week-title-badge" class="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">27 Kas – 4 Ara 2026</span>
           </div>
           <div class="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-400">
             <span id="sync-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
@@ -72,12 +72,12 @@
     </div>
 
     <!-- Mobil İçin Hızlı Gün Seçici Şerit -->
-    <div id="mobile-day-strip" class="flex gap-1.5 overflow-x-auto border-t border-zinc-800/70 px-4 py-2 xl:hidden"></div>
+    <div id="mobile-day-strip" class="flex gap-1.5 overflow-x-auto border-t border-zinc-800/70 px-4 py-2 lg:hidden"></div>
   </header>
 
-  <!-- ==================== 7 GÜNLÜK GÖRSEL TAKVİM ==================== -->
+  <!-- ==================== 8 GÜNLÜK (4x2) GÖRSEL TAKVİM ==================== -->
   <main class="mx-auto max-w-[1600px] p-4">
-    <div id="calendar-grid" class="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"></div>
+    <div id="calendar-grid" class="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-4"></div>
   </main>
 
   <!-- ==================== GÖREV EKLEME MODALI ==================== -->
@@ -89,17 +89,18 @@
         <div class="grid grid-cols-3 gap-2.5">
           <div>
             <label class="block text-[11px] font-medium text-zinc-400">Saat</label>
-            <input id="modal-time" type="text" placeholder="14:00" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none" />
+            <input id="modal-time" type="text" placeholder="14:00-15:30" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none" />
           </div>
           <div class="col-span-2">
             <label class="block text-[11px] font-medium text-zinc-400">Etiket</label>
             <select id="modal-tag" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none">
+              <option value="Class">Class</option>
               <option value="SQL">SQL</option>
+              <option value="Calc">MAT-281</option>
               <option value="Excel">Excel</option>
-              <option value="Class">Ders</option>
-              <option value="Calc">Calculus</option>
               <option value="Python">Python</option>
-              <option value="Personal">Kişisel</option>
+              <option value="Special">Special</option>
+              <option value="Personal">Personal</option>
             </select>
           </div>
         </div>
@@ -141,9 +142,9 @@
     <!-- Mesaj Geçmişi -->
     <div id="ai-messages" class="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
       <div class="rounded-2xl rounded-tl-xs border border-zinc-800 bg-zinc-950/80 p-3 text-zinc-300">
-        Selam! Takvimine görev ekleyebilir, saatleri değiştirebilir, bitenleri işaretleyebilir veya günlere not düşebilirim.
+        Selam! Takvimine görev ekleyebilir, günler arası taşıyabilir, bitenleri işaretleyebilir veya yeni haftaya geçebilirim.
         <div class="mt-2 flex flex-wrap gap-1.5">
-          <button type="button" onclick="quickAiPrompt('Pazar günü saat 15:00 için SQL Quiz 4 tekrar bloğu ekle')" class="rounded-lg bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300 hover:bg-zinc-700">+ Pazar SQL tekrarı</button>
+          <button type="button" onclick="quickAiPrompt('Cumartesi günündeki SQL çalışmasını WIP yap')" class="rounded-lg bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300 hover:bg-zinc-700">Cumartesi SQL → WIP</button>
           <button type="button" onclick="quickAiPrompt('Salı gününün notuna: Quiz 4 öncesi son 1 saat sadece syntax yazma pratiği yap yaz')" class="rounded-lg bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300 hover:bg-zinc-700">+ Salı notu ekle</button>
         </div>
       </div>
@@ -153,7 +154,7 @@
     <form id="ai-form" class="flex items-end gap-2 border-t border-zinc-800 bg-zinc-950 p-3">
       <textarea id="ai-input"
                 rows="1"
-                placeholder="Örn: Pazartesi 20:00'ye Excel slayt kontrolü ekle..."
+                placeholder="Örn: Yeni haftayı 5 Aralık'tan başlat..."
                 class="max-h-28 min-h-[38px] flex-1 resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"></textarea>
       <button type="submit" id="ai-send-btn" class="h-[38px] rounded-xl bg-blue-600 px-3.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50">Gönder</button>
     </form>
@@ -168,15 +169,16 @@
       databaseURL: "https://easyplanner-fac53-default-rtdb.firebaseio.com"
     };
     const ROOT_PATH = "efe_weekly_planner";
-    const STORAGE_KEY_CACHE = "efe_weekly_planner_cache_v1";
+    const STORAGE_KEY_CACHE = "efe_weekly_planner_cache_v3";
     const STORAGE_KEY_API = "efe_gemini_api_key";
 
     const TAG_STYLES = {
-      SQL: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-      Excel: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-      Class: "bg-blue-500/15 text-blue-300 border-blue-500/30",
-      Calc: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+      Class: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+      SQL: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+      Calc: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+      Excel: "bg-amber-500/15 text-amber-300 border-amber-500/30",
       Python: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+      Special: "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30",
       Personal: "bg-zinc-700/40 text-zinc-300 border-zinc-600/40"
     };
 
@@ -205,64 +207,79 @@
     };
 
     const DEFAULT_WEEK = {
-      weekTitle: "28 Kas – 4 Ara 2026",
+      weekTitle: "Nov 27 – Dec 4, 2026",
       days: [
         {
-          id: "sat", label: "Cumartesi", short: "Cmt", date: "28 Kas", iso: "2026-11-28",
-          note: "SQL Quiz 4 (Week 11: Sequences & Indexes) temellerini oturt.",
+          id: "fri_1", label: "Nov 27 Fri", short: "27 Cum", date: "27 Kas", iso: "2026-11-27",
+          note: "",
           tasks: [
-            { id: "t_sat_1", time: "13:00", title: "SQL: Oracle Sequences & Indexes çalış", tag: "SQL", status: "todo" },
-            { id: "t_sat_2", time: "16:00", title: "CIT-234 Sunum kendi slaytlarını gözden geçir", tag: "Excel", status: "todo" }
+            { id: "t_f1_1", time: "17:00-19:30", title: "MAT-281 WebAssign (1.5, 2.2, 3.5)", tag: "Calc", status: "todo" },
+            { id: "t_f1_2", time: "", title: "Oleana Reservation Check", tag: "Special", status: "todo" }
           ]
         },
         {
-          id: "sun", label: "Pazar", short: "Paz", date: "29 Kas", iso: "2026-11-29",
-          note: "Week 12 slaytları + HW 10/11 syntax pratiği.",
+          id: "sat", label: "Nov 28 Sat", short: "28 Cmt", date: "28 Kas", iso: "2026-11-28",
+          note: "",
           tasks: [
-            { id: "t_sun_1", time: "13:00", title: "SQL: Synonyms, Users, Privileges & Roles", tag: "SQL", status: "todo" },
-            { id: "t_sun_2", time: "17:00", title: "SQL HW 10 & HW 11 kağıda syntax yazma", tag: "SQL", status: "todo" }
+            { id: "t_sat_1", time: "11:00-12:30", title: "SQL Quiz 4 Study (Sequences, Indexes, Synonyms)", tag: "SQL", status: "todo" },
+            { id: "t_sat_2", time: "14:00-17:00", title: "MAT-281 WebAssign (2.3, 2.4, 2.5, 2.6)", tag: "Calc", status: "todo" }
           ]
         },
         {
-          id: "mon", label: "Pazartesi", short: "Pzt", date: "30 Kas", iso: "2026-11-30",
-          note: "GitHub Pro aktifleşince repoyu Private yap.",
+          id: "sun", label: "Nov 29 Sun", short: "29 Paz", date: "29 Kas", iso: "2026-11-29",
+          note: "",
           tasks: [
-            { id: "t_mon_1", time: "11:00", title: "Ders (11:00–12:40)", tag: "Class", status: "todo" },
-            { id: "t_mon_2", time: "17:30", title: "Ders (17:30–19:15)", tag: "Class", status: "todo" },
-            { id: "t_mon_3", time: "20:00", title: "SQL Quiz 4 deneme soruları çöz", tag: "SQL", status: "todo" }
+            { id: "t_sun_1", time: "11:00-12:30", title: "SQL Quiz 4 Study (Users, Privileges, Roles)", tag: "SQL", status: "todo" },
+            { id: "t_sun_2", time: "14:00-17:30", title: "MAT-281 WebAssign (3.1, 3.2, 3.3, 3.4, 3.7, 3.9)", tag: "Calc", status: "todo" },
+            { id: "t_sun_3", time: "23:59", title: "SQL Homework 11 Submission (Due 23:59)", tag: "SQL", status: "todo" }
           ]
         },
         {
-          id: "tue", label: "Salı", short: "Sal", date: "1 Ara", iso: "2026-12-01",
-          note: "Yarın SQL Quiz 4 var – hedef 100!",
+          id: "mon", label: "Nov 30 Mon", short: "30 Pzt", date: "30 Kas", iso: "2026-11-30",
+          note: "",
           tasks: [
-            { id: "t_tue_1", time: "10:00", title: "Ders (10:00–11:15)", tag: "Class", status: "todo" },
-            { id: "t_tue_2", time: "12:00", title: "Ders (12:00–13:15)", tag: "Class", status: "todo" },
-            { id: "t_tue_3", time: "16:00", title: "SQL Quiz 4 son tekrar & syntax kontrol", tag: "SQL", status: "todo" }
+            { id: "t_mon_1", time: "10:30-12:00", title: "MAT-281 Quiz 3 Prep", tag: "Calc", status: "todo" },
+            { id: "t_mon_2", time: "13:00-14:40", title: "CLASS: MAT-281 Calculus I (WebEx) + Quiz 3", tag: "Class", status: "todo" },
+            { id: "t_mon_3", time: "15:30-17:00", title: "SQL Homework 10-11 & Slayt Review", tag: "SQL", status: "todo" },
+            { id: "t_mon_4", time: "18:00-19:15", title: "CLASS: CSC-236 SQL Programming (Remote)", tag: "Class", status: "todo" },
+            { id: "t_mon_5", time: "19:45-20:45", title: "Excel Ch.11 Simulation Training & Exam (Due 23:59)", tag: "Excel", status: "todo" }
           ]
         },
         {
-          id: "wed", label: "Çarşamba", short: "Çrş", date: "2 Ara", iso: "2026-12-02",
-          note: "SQL Quiz 4 günü!",
+          id: "tue", label: "Dec 1 Tue", short: "1 Sal", date: "1 Ara", iso: "2026-12-01",
+          note: "",
           tasks: [
-            { id: "t_wed_1", time: "11:00", title: "Ders / SQL Quiz 4 (11:00–12:40)", tag: "SQL", status: "todo" },
-            { id: "t_wed_2", time: "17:30", title: "Ders (17:30–19:15)", tag: "Class", status: "todo" }
+            { id: "t_tue_1", time: "10:00-11:15", title: "CLASS: CIT-234 Excel (D121B)", tag: "Class", status: "todo" },
+            { id: "t_tue_2", time: "13:00-14:30", title: "SQL Mock Quiz (Written Syntax Practice)", tag: "SQL", status: "todo" },
+            { id: "t_tue_3", time: "14:45-15:30", title: "Python Quiz 3 Prep (Data Structures & File I/O)", tag: "Python", status: "todo" },
+            { id: "t_tue_4", time: "16:00-17:15", title: "CLASS: CSC-125 Python Programming (D102A)", tag: "Class", status: "todo" }
           ]
         },
         {
-          id: "thu", label: "Perşembe", short: "Per", date: "3 Ara", iso: "2026-12-03",
-          note: "8 Aralık Excel sunumu için ekip kontrolü.",
+          id: "wed", label: "Dec 2 Wed", short: "2 Çrş", date: "2 Ara", iso: "2026-12-02",
+          note: "",
           tasks: [
-            { id: "t_thu_1", time: "16:15", title: "Ders (16:15–17:15)", tag: "Class", status: "todo" },
-            { id: "t_thu_2", time: "18:30", title: "CIT-234 Slayt son düzenlemeleri", tag: "Excel", status: "todo" }
+            { id: "t_wed_1", time: "13:00-14:40", title: "CLASS: MAT-281 Calculus I (WebEx)", tag: "Class", status: "todo" },
+            { id: "t_wed_2", time: "15:00-15:45", title: "SQL Quick Review", tag: "SQL", status: "todo" },
+            { id: "t_wed_3", time: "18:00-19:15", title: "QUIZ: CSC-236 SQL Quiz 4 (D102A)", tag: "SQL", status: "todo" },
+            { id: "t_wed_4", time: "19:45-21:45", title: "Mom's Birthday Dinner — Oleana", tag: "Special", status: "todo" }
           ]
         },
         {
-          id: "fri", label: "Cuma", short: "Cum", date: "4 Ara", iso: "2026-12-04",
-          note: "Calculus WebAssign + haftalık özet.",
+          id: "thu", label: "Dec 3 Thu", short: "3 Per", date: "3 Ara", iso: "2026-12-03",
+          note: "",
           tasks: [
-            { id: "t_fri_1", time: "12:00", title: "Ders (12:00–13:00)", tag: "Class", status: "todo" },
-            { id: "t_fri_2", time: "15:00", title: "Calculus WebAssign soru bloğu", tag: "Calc", status: "todo" }
+            { id: "t_thu_1", time: "11:00-13:00", title: "MAT-281 WebAssign (4.1, 4.2)", tag: "Calc", status: "todo" },
+            { id: "t_thu_2", time: "13:30-15:00", title: "Excel Ch.3 Slides Prep (Excel Screenshots)", tag: "Excel", status: "todo" },
+            { id: "t_thu_3", time: "16:00-17:15", title: "CLASS: CSC-125 Python Programming (D102A)", tag: "Class", status: "todo" }
+          ]
+        },
+        {
+          id: "fri_2", label: "Dec 4 Fri", short: "4 Cum", date: "4 Ara", iso: "2026-12-04",
+          note: "",
+          tasks: [
+            { id: "t_f2_1", time: "11:00-12:30", title: "MAT-281 WebAssign (4.3)", tag: "Calc", status: "todo" },
+            { id: "t_f2_2", time: "14:00-15:30", title: "Career & Project (Summer 2027 Internships / GitHub)", tag: "Special", status: "todo" }
           ]
         }
       ]
@@ -274,7 +291,7 @@
     let weekData = JSON.parse(JSON.stringify(DEFAULT_WEEK));
     let noteTimers = {};
     let toastTimer = null;
-    let draggedTask = null; // { fromDayId, taskId }
+    let draggedTask = null;
 
     function esc(s) {
       return String(s ?? "")
@@ -397,12 +414,11 @@
                     isToday ? "border-emerald-500 bg-emerald-500/15 text-emerald-300" : "border-zinc-800 bg-zinc-900 text-zinc-300"
                   }">
             <span class="text-[10px] font-bold uppercase">${esc(day.short)}</span>
-            <span class="text-[11px] font-semibold text-white">${esc(day.date)}</span>
             <span class="text-[9px] text-zinc-400">${dDone}/${list.length}</span>
           </button>`;
       }).join("");
 
-      // 7 Günlük Takvim Kartları
+      // Takvim Kartları
       document.getElementById("calendar-grid").innerHTML = (weekData.days || []).map(day => {
         const tasks = (day.tasks || []).slice().sort((a, b) => String(a.time || "99:99").localeCompare(String(b.time || "99:99")));
         const dDone = tasks.filter(t => t.status === "done").length;
@@ -608,6 +624,38 @@
       let count = 0;
 
       for (const act of actions) {
+        if (act.type === "set_week" && Array.isArray(act.days) && act.days.length) {
+          weekData = {
+            weekTitle: act.weekTitle || weekData.weekTitle,
+            days: act.days.map((d, i) => ({
+              id: d.id || `day_${i}`,
+              label: d.label || "",
+              short: d.short || "",
+              date: d.date || "",
+              iso: d.iso || "",
+              note: d.note || "",
+              tasks: Array.isArray(d.tasks) ? d.tasks : []
+            }))
+          };
+          count++;
+          continue;
+        }
+
+        if (act.type === "move_task" && act.fromDayId && act.toDayId && act.taskId) {
+          const fromDay = weekData.days.find(d => d.id === act.fromDayId);
+          const toDay = weekData.days.find(d => d.id === act.toDayId);
+          if (fromDay && toDay && fromDay.tasks) {
+            const idx = fromDay.tasks.findIndex(t => t.id === act.taskId);
+            if (idx !== -1) {
+              const [moved] = fromDay.tasks.splice(idx, 1);
+              if (!toDay.tasks) toDay.tasks = [];
+              toDay.tasks.push(moved);
+              count++;
+            }
+          }
+          continue;
+        }
+
         const day = weekData.days.find(d => d.id === act.dayId);
         if (!day) continue;
         if (!day.tasks) day.tasks = [];
@@ -659,16 +707,18 @@
       btn.disabled = true;
       btn.textContent = "...";
 
-      const systemPrompt = `Sen bir haftalık plan asistanısın. Kullanıcının mevcut 7 günlük takvim JSON verisi aşağıda.
+      const systemPrompt = `Sen bir haftalık plan asistanısın. Kullanıcının mevcut takvim JSON verisi aşağıda.
 Kullanıcının isteğine göre takvimi güncellemek için SADECE geçerli JSON döndür.
 JSON şeması:
 {
   "reply": "Kullanıcıya Türkçe kısa ve net cevap",
   "actions": [
-    { "type": "add_task", "dayId": "sat|sun|mon|tue|wed|thu|fri", "time": "14:00", "title": "...", "tag": "SQL|Excel|Class|Calc|Python|Personal", "status": "todo" },
+    { "type": "add_task", "dayId": "fri_1|sat|sun|mon|tue|wed|thu|fri_2", "time": "14:00-15:00", "title": "...", "tag": "Class|SQL|Calc|Excel|Python|Special|Personal", "status": "todo" },
     { "type": "update_status", "dayId": "...", "taskId": "...", "status": "todo|wip|done" },
+    { "type": "move_task", "fromDayId": "...", "taskId": "...", "toDayId": "..." },
     { "type": "delete_task", "dayId": "...", "taskId": "..." },
-    { "type": "update_note", "dayId": "...", "note": "..." }
+    { "type": "update_note", "dayId": "...", "note": "..." },
+    { "type": "set_week", "weekTitle": "Dec 5 – Dec 11, 2026", "days": [ { "id": "sat", "label": "Dec 5 Sat", "short": "5 Cmt", "date": "5 Ara", "iso": "2026-12-05", "note": "", "tasks": [] } ] }
   ]
 }
 Sadece soru soruluyorsa actions boş dizi [] olsun. Mevcut takvim: ${JSON.stringify(weekData)}`;
