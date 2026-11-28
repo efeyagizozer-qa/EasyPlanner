@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Weekly Plan – 7 Günlük Takvim & AI</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Firebase v10 Compat -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #09090b; color: #f4f4f5; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased">
+
+  <!-- ==================== ÜST BAR ==================== -->
+  <header class="sticky top-0 z-30 border-b border-zinc-800/90 bg-zinc-950/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600/20 text-emerald-400 ring-1 ring-emerald-500/30">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-white">Weekly Plan</h1>
+            <span id="week-title-badge" class="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">28 Kas – 4 Ara</span>
+          </div>
+          <div class="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-400">
+            <span id="sync-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span id="sync-label">Bağlanıyor...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <!-- Genel İlerleme -->
+        <div class="flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1.5">
+          <div class="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-800 sm:w-24">
+            <div id="overall-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="overall-text" class="text-xs font-semibold text-zinc-200">0/0</span>
+        </div>
+
+        <!-- Gemini AI Panel Butonu -->
+        <button type="button"
+                onclick="toggleAiDrawer(true)"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:brightness-110">
+          <span>✨ Gemini AI</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobil İçin Hızlı Gün Seçici Şerit -->
+    <div id="mobile-day-strip" class="flex gap-1.5 overflow-x-auto border-t border-zinc-800/70 px-4 py-2 xl:hidden"></div>
+  </header>
+
+  <!-- ==================== 7 GÜNLÜK GÖRSEL TAKVİM ==================== -->
+  <main class="mx-auto max-w-[1600px] p-4">
+    <div id="calendar-grid" class="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7"></div>
+  </main>
+
+  <!-- ==================== GÖREV EKLEME MODALI ==================== -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
+      <h3 class="text-sm font-bold text-white">Yeni Görev Ekle</h3>
+      <form id="task-form" class="mt-3.5 space-y-3">
+        <input type="hidden" id="modal-day-id" />
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400">Saat</label>
+            <input id="modal-time" type="text" placeholder="14:00" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-medium text-zinc-400">Etiket</label>
+            <select id="modal-tag" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none">
+              <option value="SQL">SQL</option>
+              <option value="Excel">Excel</option>
+              <option value="Class">Ders</option>
+              <option value="Calc">Calculus</option>
+              <option value="Python">Python</option>
+              <option value="Personal">Kişisel</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-zinc-400">Görev Başlığı</label>
+          <input id="modal-title" type="text" required placeholder="Örn: SQL Week 11 slayt tekrar" class="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeTaskModal()" class="rounded-xl border border-zinc-700 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800">İptal</button>
+          <button type="submit" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500">Ekle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== GEMİNİ AI ÇEKMECESİ ==================== -->
+  <div id="ai-backdrop" class="fixed inset-0 z-40 hidden bg-black/60 backdrop-blur-xs" onclick="toggleAiDrawer(false)"></div>
+  <aside id="ai-drawer" class="fixed inset-y-0 right-0 z-50 flex w-full max-w-md translate-x-full flex-col border-l border-zinc-800 bg-zinc-900 shadow-2xl transition-transform duration-300">
+    <div class="flex items-center justify-between border-b border-zinc-800 px-4 py-3.5">
+      <div>
+        <h2 class="text-sm font-bold text-white">✨ Gemini Plan Asistanı</h2>
+        <p class="text-[11px] text-zinc-400">Takvimini sohbet ederek doğrudan güncelle</p>
+      </div>
+      <button type="button" onclick="toggleAiDrawer(false)" class="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white">✕</button>
+    </div>
+
+    <!-- API Anahtarı Barı -->
+    <div class="border-b border-zinc-800 bg-zinc-950/60 px-4 py-2.5">
+      <div class="flex items-center gap-2">
+        <input id="gemini-api-key"
+               type="password"
+               placeholder="Gemini API Key (AI Studio) yapıştır..."
+               class="flex-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-white focus:border-blue-500 focus:outline-none" />
+        <button type="button" onclick="saveApiKey()" class="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700">Kaydet</button>
+      </div>
+      <p id="api-key-status" class="mt-1 text-[10px] text-zinc-500">Anahtar sadece bu cihazda saklanır, GitHub'a gitmez.</p>
+    </div>
+
+    <!-- Mesaj Geçmişi -->
+    <div id="ai-messages" class="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+      <div class="rounded-2xl rounded-tl-xs border border-zinc-800 bg-zinc-950/80 p-3 text-zinc-300">
+        Selam! Takvimine görev ekleyebilir, saatleri değiştirebilir, bitenleri işaretleyebilir veya günlere not düşebilirim.
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          <button type="button" onclick="quickAiPrompt('Pazar günü saat 15:00 için SQL Quiz 4 tekrar bloğu ekle')" class="rounded-lg bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300 hover:bg-zinc-700">+ Pazar SQL tekrarı</button>
+          <button type="button" onclick="quickAiPrompt('Salı gününün notuna: Quiz 4 öncesi son 1 saat sadece syntax yazma pratiği yap yaz')" class="rounded-lg bg-zinc-800 px-2 py-1 text-[10px] text-zinc-300 hover:bg-zinc-700">+ Salı notu ekle</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Giriş Alanı -->
+    <form id="ai-form" class="flex items-end gap-2 border-t border-zinc-800 bg-zinc-950 p-3">
+      <textarea id="ai-input"
+                rows="1"
+                placeholder="Örn: Pazartesi 20:00'ye Excel slayt kontrolü ekle..."
+                class="max-h-28 min-h-[38px] flex-1 resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"></textarea>
+      <button type="submit" id="ai-send-btn" class="h-[38px] rounded-xl bg-blue-600 px-3.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50">Gönder</button>
+    </form>
+  </aside>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-xl bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 opacity-0 shadow-xl transition-all duration-300"></div>
+
+  <script>
+    // ==================== AYARLAR ====================
+    const FIREBASE_CONFIG = {
+      databaseURL: "https://cit-234-charts-presentation-default-rtdb.firebaseio.com"
+    };
+    const ROOT_PATH = "efe_weekly_planner";
+    const STORAGE_KEY_CACHE = "efe_weekly_planner_cache_v1";
+    const STORAGE_KEY_API = "efe_gemini_api_key";
+
+    const TAG_STYLES = {
+      SQL: "bg-purple-500/15 text-purple-300 border-purple-500/30",
+      Excel: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+      Class: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+      Calc: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+      Python: "bg-cyan-500/15 text-cyan-300 border-cyan-500/30",
+      Personal: "bg-zinc-700/40 text-zinc-300 border-zinc-600/40"
+    };
+
+    const DEFAULT_WEEK = {
+      weekTitle: "28 Kas – 4 Ara 2026",
+      days: [
+        {
+          id: "sat", label: "Cumartesi", short: "Cmt", date: "28 Kas", iso: "2026-11-28",
+          note: "SQL Quiz 4 (Week 11: Sequences & Indexes) temellerini oturt.",
+          tasks: [
+            { id: "t_sat_1", time: "13:00", title: "SQL: Oracle Sequences & Indexes çalış", tag: "SQL", status: "todo" },
+            { id: "t_sat_2", time: "16:00", title: "CIT-234 Sunum kendi slaytlarını gözden geçir", tag: "Excel", status: "todo" }
+          ]
+        },
+        {
+          id: "sun", label: "Pazar", short: "Paz", date: "29 Kas", iso: "2026-11-29",
+          note: "Week 12 slaytları + HW 10/11 syntax pratiği.",
+          tasks: [
+            { id: "t_sun_1", time: "13:00", title: "SQL: Synonyms, Users, Privileges & Roles", tag: "SQL", status: "todo" },
+            { id: "t_sun_2", time: "17:00", title: "SQL HW 10 & HW 11 kağıda syntax yazma", tag: "SQL", status: "todo" }
+          ]
+        },
+        {
+          id: "mon", label: "Pazartesi", short: "Pzt", date: "30 Kas", iso: "2026-11-30",
+          note: "GitHub Pro aktifleşince repoyu Private yap.",
+          tasks: [
+            { id: "t_mon_1", time: "11:00", title: "Ders (11:00–12:40)", tag: "Class", status: "todo" },
+            { id: "t_mon_2", time: "17:30", title: "Ders (17:30–19:15)", tag: "Class", status: "todo" },
+            { id: "t_mon_3", time: "20:00", title: "SQL Quiz 4 deneme soruları çöz", tag: "SQL", status: "todo" }
+          ]
+        },
+        {
+          id: "tue", label: "Salı", short: "Sal", date: "1 Ara", iso: "2026-12-01",
+          note: "Yarın SQL Quiz 4 var – hedef 100!",
+          tasks: [
+            { id: "t_tue_1", time: "10:00", title: "Ders (10:00–11:15)", tag: "Class", status: "todo" },
+            { id: "t_tue_2", time: "12:00", title: "Ders (12:00–13:15)", tag: "Class", status: "todo" },
+            { id: "t_tue_3", time: "16:00", title: "SQL Quiz 4 son tekrar & syntax kontrol", tag: "SQL", status: "todo" }
+          ]
+        },
+        {
+          id: "wed", label: "Çarşamba", short: "Çrş", date: "2 Ara", iso: "2026-12-02",
+          note: "SQL Quiz 4 günü!",
+          tasks: [
+            { id: "t_wed_1", time: "11:00", title: "Ders / SQL Quiz 4 (11:00–12:40)", tag: "SQL", status: "todo" },
+            { id: "t_wed_2", time: "17:30", title: "Ders (17:30–19:15)", tag: "Class", status: "todo" }
+          ]
+        },
+        {
+          id: "thu", label: "Perşembe", short: "Per", date: "3 Ara", iso: "2026-12-03",
+          note: "8 Aralık Excel sunumu için ekip kontrolü.",
+          tasks: [
+            { id: "t_thu_1", time: "16:15", title: "Ders (16:15–17:15)", tag: "Class", status: "todo" },
+            { id: "t_thu_2", time: "18:30", title: "CIT-234 Slayt son düzenlemeleri", tag: "Excel", status: "todo" }
+          ]
+        },
+        {
+          id: "fri", label: "Cuma", short: "Cum", date: "4 Ara", iso: "2026-12-04",
+          note: "Calculus WebAssign + haftalık özet.",
+          tasks: [
+            { id: "t_fri_1", time: "12:00", title: "Ders (12:00–13:00)", tag: "Class", status: "todo" },
+            { id: "t_fri_2", time: "15:00", title: "Calculus WebAssign soru bloğu", tag: "Calc", status: "todo" }
+          ]
+        }
+      ]
+    };
+
+    // ==================== STATE ====================
+    let db = null;
+    let weekRef = null;
+    let weekData = JSON.parse(JSON.stringify(DEFAULT_WEEK));
+    let noteTimers = {};
+    let toastTimer = null;
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+
+    function getTodayIso() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("opacity-0", "translate-y-4");
+      el.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add("opacity-0", "translate-y-4");
+        el.classList.remove("opacity-100", "translate-y-0");
+      }, 2400);
+    }
+
+    function setSyncStatus(ok, text) {
+      document.getElementById("sync-dot").className = `h-2 w-2 rounded-full ${ok ? "bg-emerald-500" : "bg-amber-400 animate-pulse"}`;
+      document.getElementById("sync-label").textContent = text;
+    }
+
+    function persistWeek() {
+      try { localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify(weekData)); } catch (e) {}
+      renderAll();
+      if (weekRef) {
+        weekRef.set(weekData).catch(err => console.error("Firebase yazma hatası:", err));
+      }
+    }
+
+    // ==================== RENDER ====================
+    function renderAll() {
+      document.getElementById("week-title-badge").textContent = weekData.weekTitle || "Weekly Plan";
+
+      let total = 0, done = 0;
+      (weekData.days || []).forEach(d => {
+        const list = d.tasks || [];
+        total += list.length;
+        done += list.filter(t => t.status === "done").length;
+      });
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("overall-bar").style.width = `${pct}%`;
+      document.getElementById("overall-text").textContent = `${done}/${total} (%${pct})`;
+
+      const todayIso = getTodayIso();
+
+      // Mobil gün şeridi
+      document.getElementById("mobile-day-strip").innerHTML = (weekData.days || []).map(day => {
+        const list = day.tasks || [];
+        const dDone = list.filter(t => t.status === "done").length;
+        const isToday = day.iso === todayIso;
+        return `
+          <button type="button" onclick="scrollToDay('${day.id}')"
+                  class="flex shrink-0 flex-col items-center rounded-xl border px-3 py-1.5 text-center transition ${
+                    isToday ? "border-emerald-500 bg-emerald-500/15 text-emerald-300" : "border-zinc-800 bg-zinc-900 text-zinc-300"
+                  }">
+            <span class="text-[10px] font-bold uppercase">${esc(day.short)}</span>
+            <span class="text-[11px] font-semibold text-white">${esc(day.date)}</span>
+            <span class="text-[9px] text-zinc-400">${dDone}/${list.length}</span>
+          </button>`;
+      }).join("");
+
+      // 7 Günlük Takvim Kartları
+      document.getElementById("calendar-grid").innerHTML = (weekData.days || []).map(day => {
+        const tasks = (day.tasks || []).slice().sort((a, b) => String(a.time || "99:99").localeCompare(String(b.time || "99:99")));
+        const dDone = tasks.filter(t => t.status === "done").length;
+        const isToday = day.iso === todayIso;
+
+        const tasksHtml = tasks.length
+          ? tasks.map(t => {
+              const tagCls = TAG_STYLES[t.tag] || TAG_STYLES.Personal;
+              const isDone = t.status === "done";
+              const isWip = t.status === "wip";
+              const checkIcon = isDone
+                ? `<span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-emerald-500 text-[10px] font-bold text-zinc-950">✓</span>`
+                : isWip
+                  ? `<span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-amber-500/20 text-[10px] font-bold text-amber-400 ring-1 ring-amber-500/50">◐</span>`
+                  : `<span class="h-4 w-4 shrink-0 rounded-md border border-zinc-600"></span>`;
+
+              return `
+                <div class="group rounded-xl border p-2.5 transition ${
+                  isDone ? "border-zinc-800/70 bg-zinc-950/40 opacity-65" : "border-zinc-800 bg-zinc-950/90 hover:border-zinc-700"
+                }">
+                  <div class="flex items-start gap-2">
+                    <button type="button" onclick="cycleTaskStatus('${day.id}', '${esc(t.id)}')" title="Durumu değiştir" class="mt-0.5">
+                      ${checkIcon}
+                    </button>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5">
+                        ${t.time ? `<span class="text-[10px] font-semibold text-zinc-400">${esc(t.time)}</span>` : ""}
+                        <span class="rounded border px-1.5 py-0.2 text-[9px] font-semibold ${tagCls}">${esc(t.tag || "Görev")}</span>
+                      </div>
+                      <p class="mt-1 text-xs leading-snug ${isDone ? "line-through text-zinc-500" : "font-medium text-zinc-100"}">
+                        ${esc(t.title)}
+                      </p>
+                    </div>
+                    <button type="button" onclick="deleteTask('${day.id}', '${esc(t.id)}')" title="Sil"
+                            class="rounded p-1 text-zinc-600 opacity-0 transition hover:bg-rose-500/10 hover:text-rose-400 group-hover:opacity-100">
+                      ✕
+                    </button>
+                  </div>
+                </div>`;
+            }).join("")
+          : `<div class="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-[11px] text-zinc-500">Görev yok</div>`;
+
+        return `
+          <section id="day-card-${day.id}" class="flex flex-col rounded-2xl border p-3.5 ${
+            isToday ? "border-emerald-500/50 bg-zinc-900/95 ring-1 ring-emerald-500/20" : "border-zinc-800/90 bg-zinc-900/70"
+          }">
+            <!-- Gün Başlığı -->
+            <div class="mb-3 flex items-center justify-between border-b border-zinc-800 pb-2.5">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h2 class="text-sm font-bold text-white">${esc(day.label)}</h2>
+                  ${isToday ? `<span class="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-400">Bugün</span>` : ""}
+                </div>
+                <p class="text-[11px] text-zinc-400">${esc(day.date)}</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="rounded-lg bg-zinc-800 px-2 py-0.5 text-[11px] font-semibold text-zinc-300">${dDone}/${tasks.length}</span>
+                <button type="button" onclick="openTaskModal('${day.id}')" title="Görev ekle"
+                        class="flex h-6 w-6 items-center justify-center rounded-lg bg-zinc-800 text-sm font-bold text-zinc-200 hover:bg-emerald-600 hover:text-white">+</button>
+              </div>
+            </div>
+
+            <!-- Görevler -->
+            <div class="flex flex-1 flex-col gap-2">${tasksHtml}</div>
+
+            <!-- Günlük Not -->
+            <div class="mt-3 border-t border-zinc-800/80 pt-2.5">
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500">Not</label>
+              <textarea rows="2"
+                        oninput="onDayNoteInput('${day.id}', this.value)"
+                        placeholder="Günlük not ekle..."
+                        class="mt-1 w-full resize-none rounded-xl border border-zinc-800 bg-zinc-950/80 px-2.5 py-1.5 text-[11px] leading-relaxed text-zinc-300 focus:border-blue-500 focus:outline-none">${esc(day.note || "")}</textarea>
+            </div>
+          </section>`;
+      }).join("");
+    }
+
+    function scrollToDay(dayId) {
+      const el = document.getElementById(`day-card-${dayId}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // ==================== GÖREV & NOT İŞLEMLERİ ====================
+    function openTaskModal(dayId) {
+      document.getElementById("modal-day-id").value = dayId;
+      document.getElementById("modal-time").value = "";
+      document.getElementById("modal-title").value = "";
+      const m = document.getElementById("task-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      document.getElementById("modal-title").focus();
+    }
+
+    function closeTaskModal() {
+      const m = document.getElementById("task-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    document.getElementById("task-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const dayId = document.getElementById("modal-day-id").value;
+      const time = document.getElementById("modal-time").value.trim();
+      const tag = document.getElementById("modal-tag").value;
+      const title = document.getElementById("modal-title").value.trim();
+      if (!title) return;
+
+      const day = weekData.days.find(d => d.id === dayId);
+      if (!day) return;
+      if (!day.tasks) day.tasks = [];
+      day.tasks.push({ id: "t_" + Date.now(), time, title, tag, status: "todo" });
+      closeTaskModal();
+      persistWeek();
+      showToast("Görev eklendi");
+    });
+
+    function cycleTaskStatus(dayId, taskId) {
+      const day = weekData.days.find(d => d.id === dayId);
+      const task = day && (day.tasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      const order = ["todo", "wip", "done"];
+      task.status = order[(order.indexOf(task.status) + 1) % order.length];
+      persistWeek();
+    }
+
+    function deleteTask(dayId, taskId) {
+      const day = weekData.days.find(d => d.id === dayId);
+      if (!day || !day.tasks) return;
+      day.tasks = day.tasks.filter(t => t.id !== taskId);
+      persistWeek();
+      showToast("Görev silindi");
+    }
+
+    function onDayNoteInput(dayId, val) {
+      const day = weekData.days.find(d => d.id === dayId);
+      if (!day) return;
+      day.note = val;
+      clearTimeout(noteTimers[dayId]);
+      noteTimers[dayId] = setTimeout(() => {
+        try { localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify(weekData)); } catch (e) {}
+        if (weekRef) weekRef.set(weekData);
+      }, 450);
+    }
+
+    // ==================== GÖMÜLÜ GEMİNİ AI ====================
+    function toggleAiDrawer(open) {
+      const drawer = document.getElementById("ai-drawer");
+      const backdrop = document.getElementById("ai-backdrop");
+      if (open) {
+        backdrop.classList.remove("hidden");
+        drawer.classList.remove("translate-x-full");
+      } else {
+        backdrop.classList.add("hidden");
+        drawer.classList.add("translate-x-full");
+      }
+    }
+
+    function saveApiKey() {
+      const val = document.getElementById("gemini-api-key").value.trim();
+      localStorage.setItem(STORAGE_KEY_API, val);
+      document.getElementById("api-key-status").textContent = val ? "API anahtarı kaydedildi ✓" : "Anahtar temizlendi.";
+      showToast(val ? "Gemini API anahtarı kaydedildi" : "Anahtar silindi");
+    }
+
+    function appendAiBubble(role, text) {
+      const box = document.getElementById("ai-messages");
+      const isUser = role === "user";
+      const div = document.createElement("div");
+      div.className = isUser
+        ? "ml-auto max-w-[85%] rounded-2xl rounded-tr-xs bg-blue-600 px-3 py-2 text-white whitespace-pre-wrap"
+        : "mr-auto max-w-[90%] rounded-2xl rounded-tl-xs border border-zinc-800 bg-zinc-950/90 px-3 py-2 text-zinc-200 whitespace-pre-wrap";
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function quickAiPrompt(text) {
+      document.getElementById("ai-input").value = text;
+      document.getElementById("ai-form").requestSubmit();
+    }
+
+    function applyAiActions(actions) {
+      if (!Array.isArray(actions) || !actions.length) return 0;
+      let count = 0;
+
+      for (const act of actions) {
+        const day = weekData.days.find(d => d.id === act.dayId);
+        if (!day) continue;
+        if (!day.tasks) day.tasks = [];
+
+        if (act.type === "add_task" && act.title) {
+          day.tasks.push({
+            id: "t_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+            time: act.time || "",
+            title: act.title,
+            tag: TAG_STYLES[act.tag] ? act.tag : "Personal",
+            status: ["todo", "wip", "done"].includes(act.status) ? act.status : "todo"
+          });
+          count++;
+        } else if (act.type === "update_status" && act.taskId) {
+          const t = day.tasks.find(x => x.id === act.taskId);
+          if (t && ["todo", "wip", "done"].includes(act.status)) {
+            t.status = act.status;
+            count++;
+          }
+        } else if (act.type === "delete_task" && act.taskId) {
+          day.tasks = day.tasks.filter(x => x.id !== act.taskId);
+          count++;
+        } else if (act.type === "update_note" && typeof act.note === "string") {
+          day.note = act.note;
+          count++;
+        }
+      }
+
+      if (count > 0) persistWeek();
+      return count;
+    }
+
+    document.getElementById("ai-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("ai-input");
+      const prompt = input.value.trim();
+      if (!prompt) return;
+
+      const apiKey = localStorage.getItem(STORAGE_KEY_API) || "";
+      if (!apiKey) {
+        appendAiBubble("ai", "Önce yukarıdaki kutuya Google AI Studio'dan aldığın Gemini API anahtarını yapıştırıp Kaydet'e bas.");
+        return;
+      }
+
+      input.value = "";
+      appendAiBubble("user", prompt);
+
+      const btn = document.getElementById("ai-send-btn");
+      btn.disabled = true;
+      btn.textContent = "...";
+
+      const systemPrompt = `Sen bir haftalık plan asistanısın. Kullanıcının mevcut 7 günlük takvim JSON verisi aşağıda.
+Kullanıcının isteğine göre takvimi güncellemek için SADECE geçerli JSON döndür.
+JSON şeması:
+{
+  "reply": "Kullanıcıya Türkçe kısa ve net cevap",
+  "actions": [
+    { "type": "add_task", "dayId": "sat|sun|mon|tue|wed|thu|fri", "time": "14:00", "title": "...", "tag": "SQL|Excel|Class|Calc|Python|Personal", "status": "todo" },
+    { "type": "update_status", "dayId": "...", "taskId": "...", "status": "todo|wip|done" },
+    { "type": "delete_task", "dayId": "...", "taskId": "..." },
+    { "type": "update_note", "dayId": "...", "note": "..." }
+  ]
+}
+Sadece soru soruluyorsa actions boş dizi [] olsun. Mevcut takvim: ${JSON.stringify(weekData)}`;
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: systemPrompt + "\n\nKullanıcı isteği: " + prompt }] }],
+              generationConfig: { responseMimeType: "application/json" }
+            })
+          }
+        );
+
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error?.message || "API hatası");
+
+        const rawText = json.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+        const parsed = JSON.parse(rawText);
+        const applied = applyAiActions(parsed.actions || []);
+        appendAiBubble("ai", parsed.reply || "Güncellendi.");
+        if (applied > 0) showToast(`Gemini takvimi güncelledi (${applied} işlem)`);
+      } catch (err) {
+        console.error(err);
+        appendAiBubble("ai", "Hata: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Gönder";
+      }
+    });
+
+    // ==================== FIREBASE BAŞLATMA ====================
+    function initFirebase() {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        db = firebase.database();
+
+        db.ref(".info/connected").on("value", snap => {
+          setSyncStatus(snap.val() === true, snap.val() === true ? "Canlı Senkron" : "Bağlanıyor...");
+        });
+
+        weekRef = db.ref(ROOT_PATH);
+        weekRef.on("value", snap => {
+          const val = snap.val();
+          if (val && Array.isArray(val.days) && val.days.length) {
+            weekData = val;
+            try { localStorage.setItem(STORAGE_KEY_CACHE, JSON.stringify(weekData)); } catch (e) {}
+            renderAll();
+          } else {
+            weekRef.set(weekData);
+          }
+        });
+      } catch (err) {
+        console.error(err);
+        setSyncStatus(false, "Yerel Mod");
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      try {
+        const cached = localStorage.getItem(STORAGE_KEY_CACHE);
+        if (cached) weekData = JSON.parse(cached);
+      } catch (e) {}
+
+      const savedKey = localStorage.getItem(STORAGE_KEY_API);
+      if (savedKey) {
+        document.getElementById("gemini-api-key").value = savedKey;
+        document.getElementById("api-key-status").textContent = "API anahtarı hazır ✓";
+      }
+
+      renderAll();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
