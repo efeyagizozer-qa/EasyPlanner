@@ -17,6 +17,14 @@
 
   <style>
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #09090b; color: #f4f4f5; }
+    .drop-active {
+      border-color: #3b82f6 !important;
+      background-color: rgba(59, 130, 246, 0.08) !important;
+    }
+    .dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -172,6 +180,30 @@
       Personal: "bg-zinc-700/40 text-zinc-300 border-zinc-600/40"
     };
 
+    const STATUS_META = {
+      todo: {
+        label: "TODO",
+        cardCls: "border-zinc-800 bg-zinc-950/90 hover:border-zinc-700",
+        badgeCls: "border-zinc-700 bg-zinc-800/90 text-zinc-400 hover:bg-zinc-700",
+        dotCls: "bg-zinc-500",
+        titleCls: "font-medium text-zinc-100"
+      },
+      wip: {
+        label: "WIP",
+        cardCls: "border-amber-500/45 bg-amber-500/10 hover:border-amber-400/70",
+        badgeCls: "border-amber-500/40 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30",
+        dotCls: "bg-amber-400",
+        titleCls: "font-medium text-amber-50"
+      },
+      done: {
+        label: "DONE",
+        cardCls: "border-emerald-500/45 bg-emerald-500/10 hover:border-emerald-400/70",
+        badgeCls: "border-emerald-500/40 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30",
+        dotCls: "bg-emerald-400",
+        titleCls: "line-through text-emerald-200/70"
+      }
+    };
+
     const DEFAULT_WEEK = {
       weekTitle: "28 Kas – 4 Ara 2026",
       days: [
@@ -242,6 +274,7 @@
     let weekData = JSON.parse(JSON.stringify(DEFAULT_WEEK));
     let noteTimers = {};
     let toastTimer = null;
+    let draggedTask = null; // { fromDayId, taskId }
 
     function esc(s) {
       return String(s ?? "")
@@ -279,6 +312,61 @@
       renderAll();
       if (weekRef) {
         weekRef.set(weekData).catch(err => console.error("Firebase yazma hatası:", err));
+      }
+    }
+
+    // ==================== DRAG & DROP + GÜN DEĞİŞTİRME ====================
+    function moveTaskToDay(fromDayId, taskId, toDayId) {
+      if (!fromDayId || !toDayId || fromDayId === toDayId) return;
+      const fromDay = weekData.days.find(d => d.id === fromDayId);
+      const toDay = weekData.days.find(d => d.id === toDayId);
+      if (!fromDay || !toDay || !fromDay.tasks) return;
+
+      const idx = fromDay.tasks.findIndex(t => t.id === taskId);
+      if (idx === -1) return;
+
+      const [task] = fromDay.tasks.splice(idx, 1);
+      if (!toDay.tasks) toDay.tasks = [];
+      toDay.tasks.push(task);
+
+      persistWeek();
+      showToast(`"${toDay.label}" gününe taşındı`);
+    }
+
+    function handleTaskDragStart(e, fromDayId, taskId) {
+      draggedTask = { fromDayId, taskId };
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", JSON.stringify(draggedTask));
+      e.currentTarget.classList.add("dragging");
+    }
+
+    function handleTaskDragEnd(e) {
+      e.currentTarget.classList.remove("dragging");
+      draggedTask = null;
+      document.querySelectorAll("[data-day-drop]").forEach(el => el.classList.remove("drop-active"));
+    }
+
+    function handleDayDragOver(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      e.currentTarget.classList.add("drop-active");
+    }
+
+    function handleDayDragLeave(e) {
+      if (!e.currentTarget.contains(e.relatedTarget)) {
+        e.currentTarget.classList.remove("drop-active");
+      }
+    }
+
+    function handleDayDrop(e, toDayId) {
+      e.preventDefault();
+      e.currentTarget.classList.remove("drop-active");
+      let payload = draggedTask;
+      if (!payload) {
+        try { payload = JSON.parse(e.dataTransfer.getData("text/plain")); } catch (err) {}
+      }
+      if (payload && payload.fromDayId && payload.taskId) {
+        moveTaskToDay(payload.fromDayId, payload.taskId, toDayId);
       }
     }
 
@@ -320,47 +408,66 @@
         const dDone = tasks.filter(t => t.status === "done").length;
         const isToday = day.iso === todayIso;
 
+        const dayOptionsHtml = (weekData.days || []).map(optDay =>
+          `<option value="${optDay.id}" ${optDay.id === day.id ? "selected" : ""}>${esc(optDay.short)}</option>`
+        ).join("");
+
         const tasksHtml = tasks.length
           ? tasks.map(t => {
               const tagCls = TAG_STYLES[t.tag] || TAG_STYLES.Personal;
-              const isDone = t.status === "done";
-              const isWip = t.status === "wip";
-              const checkIcon = isDone
-                ? `<span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-emerald-500 text-[10px] font-bold text-zinc-950">✓</span>`
-                : isWip
-                  ? `<span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-md bg-amber-500/20 text-[10px] font-bold text-amber-400 ring-1 ring-amber-500/50">◐</span>`
-                  : `<span class="h-4 w-4 shrink-0 rounded-md border border-zinc-600"></span>`;
+              const st = STATUS_META[t.status] || STATUS_META.todo;
 
               return `
-                <div class="group rounded-xl border p-2.5 transition ${
-                  isDone ? "border-zinc-800/70 bg-zinc-950/40 opacity-65" : "border-zinc-800 bg-zinc-950/90 hover:border-zinc-700"
-                }">
-                  <div class="flex items-start gap-2">
-                    <button type="button" onclick="cycleTaskStatus('${day.id}', '${esc(t.id)}')" title="Durumu değiştir" class="mt-0.5">
-                      ${checkIcon}
-                    </button>
+                <article draggable="true"
+                         ondragstart="handleTaskDragStart(event, '${day.id}', '${esc(t.id)}')"
+                         ondragend="handleTaskDragEnd(event)"
+                         class="group cursor-grab rounded-xl border p-2.5 transition active:cursor-grabbing ${st.cardCls}">
+                  <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5">
+                      <div class="flex flex-wrap items-center gap-1.5">
                         ${t.time ? `<span class="text-[10px] font-semibold text-zinc-400">${esc(t.time)}</span>` : ""}
-                        <span class="rounded border px-1.5 py-0.2 text-[9px] font-semibold ${tagCls}">${esc(t.tag || "Görev")}</span>
+                        <span class="rounded border px-1.5 py-0.5 text-[9px] font-semibold leading-none ${tagCls}">${esc(t.tag || "Görev")}</span>
                       </div>
-                      <p class="mt-1 text-xs leading-snug ${isDone ? "line-through text-zinc-500" : "font-medium text-zinc-100"}">
+                      <p class="mt-1.5 text-xs leading-snug ${st.titleCls}">
                         ${esc(t.title)}
                       </p>
                     </div>
                     <button type="button" onclick="deleteTask('${day.id}', '${esc(t.id)}')" title="Sil"
-                            class="rounded p-1 text-zinc-600 opacity-0 transition hover:bg-rose-500/10 hover:text-rose-400 group-hover:opacity-100">
+                            class="shrink-0 rounded p-1 text-zinc-500 opacity-0 transition hover:bg-rose-500/15 hover:text-rose-400 group-hover:opacity-100">
                       ✕
                     </button>
                   </div>
-                </div>`;
+
+                  <!-- Alt Satır: Durum Etiketi (TODO / WIP / DONE) + Gün Taşıma -->
+                  <div class="mt-2.5 flex items-center justify-between gap-1.5">
+                    <button type="button"
+                            onclick="cycleTaskStatus('${day.id}', '${esc(t.id)}')"
+                            title="Durumu değiştir (TODO → WIP → DONE)"
+                            class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[10px] font-bold tracking-wide transition ${st.badgeCls}">
+                      <span class="h-1.5 w-1.5 rounded-full ${st.dotCls}"></span>
+                      <span>${st.label}</span>
+                    </button>
+
+                    <select aria-label="Başka güne taşı"
+                            onchange="moveTaskToDay('${day.id}', '${esc(t.id)}', this.value)"
+                            title="Başka güne taşı"
+                            class="rounded-md border border-zinc-700/80 bg-zinc-900/90 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 focus:border-blue-500 focus:outline-none">
+                      ${dayOptionsHtml}
+                    </select>
+                  </div>
+                </article>`;
             }).join("")
-          : `<div class="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-[11px] text-zinc-500">Görev yok</div>`;
+          : `<div class="rounded-xl border border-dashed border-zinc-800 p-4 text-center text-[11px] text-zinc-500">Görev sürükle veya + ekle</div>`;
 
         return `
-          <section id="day-card-${day.id}" class="flex flex-col rounded-2xl border p-3.5 ${
-            isToday ? "border-emerald-500/50 bg-zinc-900/95 ring-1 ring-emerald-500/20" : "border-zinc-800/90 bg-zinc-900/70"
-          }">
+          <section id="day-card-${day.id}"
+                   data-day-drop="${day.id}"
+                   ondragover="handleDayDragOver(event)"
+                   ondragleave="handleDayDragLeave(event)"
+                   ondrop="handleDayDrop(event, '${day.id}')"
+                   class="flex flex-col rounded-2xl border p-3.5 transition-colors ${
+                     isToday ? "border-emerald-500/50 bg-zinc-900/95 ring-1 ring-emerald-500/20" : "border-zinc-800/90 bg-zinc-900/70"
+                   }">
             <!-- Gün Başlığı -->
             <div class="mb-3 flex items-center justify-between border-b border-zinc-800 pb-2.5">
               <div>
@@ -378,7 +485,7 @@
             </div>
 
             <!-- Görevler -->
-            <div class="flex flex-1 flex-col gap-2">${tasksHtml}</div>
+            <div class="flex min-h-[120px] flex-1 flex-col gap-2">${tasksHtml}</div>
 
             <!-- Günlük Not -->
             <div class="mt-3 border-t border-zinc-800/80 pt-2.5">
