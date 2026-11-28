@@ -44,7 +44,7 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base font-bold tracking-tight text-white">Weekly Plan</h1>
-            <span id="week-title-badge" class="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">27 Kas – 4 Ara 2026</span>
+            <span id="week-title-badge" class="rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-300">Nov 27 – Dec 4, 2026</span>
           </div>
           <div class="mt-0.5 flex items-center gap-2 text-[11px] text-zinc-400">
             <span id="sync-dot" class="h-2 w-2 rounded-full bg-amber-400"></span>
@@ -53,14 +53,22 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
         <!-- Genel İlerleme -->
         <div class="flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900 px-3 py-1.5">
-          <div class="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-800 sm:w-24">
+          <div class="h-1.5 w-14 overflow-hidden rounded-full bg-zinc-800 sm:w-20">
             <div id="overall-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
           </div>
           <span id="overall-text" class="text-xs font-semibold text-zinc-200">0/0</span>
         </div>
+
+        <!-- Sonraki Hafta Butonu -->
+        <button type="button"
+                onclick="openNextWeekModal()"
+                title="Tarihleri 7 gün ileri al ve yeni haftaya geç"
+                class="inline-flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800">
+          <span>Sonraki Hafta →</span>
+        </button>
 
         <!-- Gemini AI Panel Butonu -->
         <button type="button"
@@ -79,6 +87,32 @@
   <main class="mx-auto max-w-[1600px] p-4">
     <div id="calendar-grid" class="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-4"></div>
   </main>
+
+  <!-- ==================== SONRAKİ HAFTA ONAY MODALI ==================== -->
+  <div id="next-week-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl">
+      <h3 class="text-sm font-bold text-white">Sonraki Haftaya Geç</h3>
+      <p class="mt-1.5 text-xs leading-relaxed text-zinc-400">
+        Tüm günlerin tarihleri otomatik olarak <strong class="text-zinc-200">+7 gün</strong> ileri alınacak, günlük notlar ve <strong class="text-emerald-400">DONE</strong> görevler temizlenecek.
+      </p>
+
+      <div class="mt-4 space-y-2.5 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+        <label class="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-200">
+          <input id="nw-keep-unfinished" type="checkbox" checked class="h-4 w-4 rounded border-zinc-600 bg-zinc-900 accent-emerald-500" />
+          <span>Bitmeyen (<strong>TODO / WIP</strong>) görevleri yeni haftaya aktar</span>
+        </label>
+        <label class="flex cursor-pointer items-center gap-2.5 text-xs text-zinc-200">
+          <input id="nw-keep-classes" type="checkbox" checked class="h-4 w-4 rounded border-zinc-600 bg-zinc-900 accent-emerald-500" />
+          <span><strong>Class</strong> (ders) görevlerini TODO olarak koru</span>
+        </label>
+      </div>
+
+      <div class="mt-4 flex justify-end gap-2">
+        <button type="button" onclick="closeNextWeekModal()" class="rounded-xl border border-zinc-700 px-3.5 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800">İptal</button>
+        <button type="button" onclick="confirmNextWeek()" class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500">Yeni Haftayı Başlat →</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== GÖREV EKLEME MODALI ==================== -->
   <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-xs">
@@ -154,7 +188,7 @@
     <form id="ai-form" class="flex items-end gap-2 border-t border-zinc-800 bg-zinc-950 p-3">
       <textarea id="ai-input"
                 rows="1"
-                placeholder="Örn: Yeni haftayı 5 Aralık'tan başlat..."
+                placeholder="Örn: Salı 15:00'e SQL tekrar bloğu ekle..."
                 class="max-h-28 min-h-[38px] flex-1 resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs text-white focus:border-blue-500 focus:outline-none"></textarea>
       <button type="submit" id="ai-send-btn" class="h-[38px] rounded-xl bg-blue-600 px-3.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50">Gönder</button>
     </form>
@@ -171,6 +205,11 @@
     const ROOT_PATH = "efe_weekly_planner";
     const STORAGE_KEY_CACHE = "efe_weekly_planner_cache_v3";
     const STORAGE_KEY_API = "efe_gemini_api_key";
+
+    const EN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const TR_MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+    const EN_DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const TR_DAYS_SHORT = ["Paz", "Pzt", "Sal", "Çrş", "Per", "Cum", "Cmt"];
 
     const TAG_STYLES = {
       Class: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
@@ -316,7 +355,7 @@
       toastTimer = setTimeout(() => {
         el.classList.add("opacity-0", "translate-y-4");
         el.classList.remove("opacity-100", "translate-y-0");
-      }, 2400);
+      }, 2600);
     }
 
     function setSyncStatus(ok, text) {
@@ -330,6 +369,82 @@
       if (weekRef) {
         weekRef.set(weekData).catch(err => console.error("Firebase yazma hatası:", err));
       }
+    }
+
+    // ==================== SONRAKİ HAFTA (+7 GÜN) ====================
+    function shiftIsoDate(isoStr, daysToAdd) {
+      const parts = String(isoStr || "").split("-").map(Number);
+      const d = (parts.length === 3 && parts[0])
+        ? new Date(parts[0], parts[1] - 1, parts[2])
+        : new Date();
+      d.setDate(d.getDate() + daysToAdd);
+
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      const day = d.getDate();
+      const dow = d.getDay();
+
+      return {
+        iso: `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+        label: `${EN_MONTHS[m]} ${day} ${EN_DAYS[dow]}`,
+        short: `${day} ${TR_DAYS_SHORT[dow]}`,
+        date: `${day} ${TR_MONTHS[m]}`,
+        enMonthDay: `${EN_MONTHS[m]} ${day}`,
+        year: y
+      };
+    }
+
+    function openNextWeekModal() {
+      const m = document.getElementById("next-week-modal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeNextWeekModal() {
+      const m = document.getElementById("next-week-modal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function confirmNextWeek() {
+      const keepUnfinished = document.getElementById("nw-keep-unfinished").checked;
+      const keepClasses = document.getElementById("nw-keep-classes").checked;
+
+      const updatedDays = (weekData.days || []).map(day => {
+        const shifted = shiftIsoDate(day.iso, 7);
+        const nextTasks = [];
+
+        for (const t of (day.tasks || [])) {
+          if (keepClasses && t.tag === "Class") {
+            nextTasks.push({ ...t, status: "todo" });
+          } else if (keepUnfinished && t.status !== "done") {
+            nextTasks.push({ ...t });
+          }
+        }
+
+        return {
+          ...day,
+          iso: shifted.iso,
+          label: shifted.label,
+          short: shifted.short,
+          date: shifted.date,
+          note: "",
+          tasks: nextTasks
+        };
+      });
+
+      if (updatedDays.length) {
+        const first = shiftIsoDate(weekData.days[0].iso, 7);
+        const last = shiftIsoDate(weekData.days[weekData.days.length - 1].iso, 7);
+        weekData = {
+          weekTitle: `${first.enMonthDay} – ${last.enMonthDay}, ${last.year}`,
+          days: updatedDays
+        };
+      }
+
+      closeNextWeekModal();
+      persistWeek();
+      showToast(`Yeni hafta hazır: ${weekData.weekTitle}`);
     }
 
     // ==================== DRAG & DROP + GÜN DEĞİŞTİRME ====================
@@ -718,7 +833,7 @@ JSON şeması:
     { "type": "move_task", "fromDayId": "...", "taskId": "...", "toDayId": "..." },
     { "type": "delete_task", "dayId": "...", "taskId": "..." },
     { "type": "update_note", "dayId": "...", "note": "..." },
-    { "type": "set_week", "weekTitle": "Dec 5 – Dec 11, 2026", "days": [ { "id": "sat", "label": "Dec 5 Sat", "short": "5 Cmt", "date": "5 Ara", "iso": "2026-12-05", "note": "", "tasks": [] } ] }
+    { "type": "set_week", "weekTitle": "Dec 4 – Dec 11, 2026", "days": [ { "id": "fri_1", "label": "Dec 4 Fri", "short": "4 Cum", "date": "4 Ara", "iso": "2026-12-04", "note": "", "tasks": [] } ] }
   ]
 }
 Sadece soru soruluyorsa actions boş dizi [] olsun. Mevcut takvim: ${JSON.stringify(weekData)}`;
